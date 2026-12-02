@@ -5,26 +5,34 @@
   <title>Snack Box</title>
   <style>
     *{box-sizing:border-box} body{margin:0;min-height:100vh;display:grid;place-items:center;background:#8e86d8;font-family:"Trebuchet MS",sans-serif;color:#2b2b3a;padding:16px}
-    .vm{width:min(460px,100%);background:#4fc3b4;border:4px solid #2b2b3a;border-radius:22px;padding:16px;box-shadow:10px 10px 0 #2b2b3a}
+    .vm{width:min(540px,100%);background:#4fc3b4;border:4px solid #2b2b3a;border-radius:22px;padding:16px;box-shadow:10px 10px 0 #2b2b3a}
     .top{text-align:center;font-weight:800;letter-spacing:4px;background:#f2b84b;border:3px solid #2b2b3a;border-radius:12px;padding:6px;margin-bottom:12px}
-    .glass{background:#d6f1f0;border:4px solid #2b2b3a;border-radius:14px;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-    .slot{background:#fff;border:2px solid #2b2b3a;border-radius:8px;padding:12px 6px;text-align:center;font:700 13px monospace}
-    #lcd{background:#14201f;color:#7cffb2;font:700 13px monospace;border-radius:8px;padding:10px;display:flex;justify-content:space-between}
+    .glass{background:#d6f1f0;border:4px solid #2b2b3a;border-radius:14px;padding:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+    .slot{background:#fff;border:2px solid #2b2b3a;border-radius:8px;padding:8px;text-align:center;font:700 12px monospace}
+    #lcd{background:#14201f;color:#7cffb2;font:700 13px monospace;border-radius:8px;padding:9px;display:flex;justify-content:space-between;margin-bottom:10px}
+    .coins{display:flex;gap:8px;justify-content:center}
+    button{font:800 13px "Trebuchet MS",sans-serif;border:3px solid #2b2b3a;border-radius:50%;width:44px;height:44px;background:#f2b84b;cursor:pointer;box-shadow:0 3px 0 #2b2b3a}
+    button:active{transform:translateY(3px);box-shadow:none}
   </style>
 </head>
 <body>
   <div class="vm">
     <div class="top">SNACK BOX</div>
     <div class="glass" id="grid"></div>
-    <div id="lcd"><span id="msg">connecting...</span><b id="bal">₹0</b></div>
+    <div id="lcd"><span id="msg">loading...</span><b id="bal">₹0</b></div>
+    <div class="coins" id="coins"></div>
   </div>
   <script>
-    fetch("/api/state").then(r => r.json()).then(d => {
+    const draw = d => {
       document.getElementById("msg").textContent = d.msg;
       document.getElementById("bal").textContent = "₹" + d.bal;
-      document.getElementById("grid").innerHTML = d.slots
-        .map(s => `<div class="slot">${s}</div>`).join("");
-    });
+      document.getElementById("grid").innerHTML = d.items
+        .map(s => `<div class="slot">${s.id} • ${s.name}<br>₹${s.price} (x${s.qty})</div>`).join("");
+    };
+    const coin = n => fetch("/api/coin?no=" + n, {method:"POST"}).then(r => r.json()).then(draw);
+    document.getElementById("coins").innerHTML = [1,2,5,10,20]
+      .map(c => `<button onclick="coin(${c})">₹${c}</button>`).join("");
+    fetch("/api/state").then(r => r.json()).then(draw);
   </script>
 </body>
 </html>
