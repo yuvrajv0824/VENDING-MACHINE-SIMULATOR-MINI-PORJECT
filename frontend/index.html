@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Snack Box — Full Stack Internship Mini Project</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Gothic&display=swap">
+  <style>
+    /* page layout and header */
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#faf9f5;color:#141413;font:500 16px/1.45 system-ui,sans-serif;padding:16px}
+    .wrap{width:100%;max-width:1020px;display:grid;gap:12px}
+    .hdr{text-align:center}
+    .hdr h1{margin:0;font:700 3.3rem/0.96 "League Gothic",Impact,sans-serif;letter-spacing:2px;text-transform:uppercase}
+    .hdr p{margin:2px 0 0;color:#6b7280;font-size:.95rem;font-weight:600}
+    /* vending machine body and snack grid */
+    .vm{background:#f4b942;border:4px solid #141413;border-radius:22px;padding:16px;box-shadow:8px 8px 0 #141413;display:grid;gap:12px}
+    .mid,.bot{display:grid;grid-template-columns:1fr 315px;gap:14px}
+    @media(max-width:820px){.mid,.bot{grid-template-columns:1fr}}
+    .glass{background:#2a313b;border:4px solid #141413;border-radius:16px;padding:10px 10px 4px;display:grid;align-content:space-between}
+    .row{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;padding:7px 3px 0;border-bottom:9px solid #454f5b}
+    @media(max-width:580px){.row{grid-template-columns:repeat(3,1fr)}}
+    .slot{position:relative;background:#343d48;color:#faf9f5;border:2px solid #4d5866;border-radius:11px;padding:7px 4px;display:grid;justify-items:center;gap:2px;min-height:92px;transition:border-color .18s,background .18s}
+    .slot:hover,.slot.on{background:#435061;color:#faf9f5;border-color:#f4b942}
+    .slot.on{outline:2px solid #f4b942} .slot.out{opacity:.42}
+    .bag{position:absolute;top:4px;right:4px;background:#d97757;color:#fff;border-radius:999px;padding:0 6px;font:800 .7rem monospace;animation:pop .2s ease}
+    .emo{font-size:1.95rem;line-height:1.1;transition:transform .18s ease}
+    .slot:hover .emo,.slot.on .emo{transform:translateY(-3px) scale(1.14)}
+    .nm{font-size:.76rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .meta{font:700 .7rem monospace;color:#f3e8c8}
+    /* side control panel, LCD, cart, and buttons */
+    .panel{background:#faf9f5;border:3px solid #141413;border-radius:16px;padding:11px;display:grid;gap:8px;align-content:start}
+    .steps,.pmodes{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center}
+    .steps span{background:#f0eee6;border:1px solid #dcd7cc;border-radius:7px;padding:3px;font:800 .7rem monospace;color:#5e5d59}
+    .steps span.act{background:#141413;color:#faf9f5;border-color:#141413}
+    #lcd,.ret{background:#141413;color:#8be9a8;border:3px solid #141413;border-radius:10px;padding:8px 10px;font:700 .78rem monospace}
+    #lcd{min-height:38px} #lcd.err{color:#fca5a5}
+    .card{background:#f0eee6;border:1px solid #dcd7cc;border-radius:10px;padding:8px;display:grid;gap:6px;min-height:94px;align-content:center}
+    .clist{display:grid;gap:4px;max-height:118px;overflow-y:auto}
+    .crow{display:flex;align-items:center;justify-content:space-between;gap:5px;background:#fff;border:1px solid #dcd7cc;border-radius:7px;padding:3px 7px;font-size:.78rem;animation:pop .2s ease}
+    .cnm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+    .qctl{display:flex;align-items:center;gap:4px}
+    .tot{justify-self:center;background:#f4b942;border:2px solid #141413;border-radius:7px;padding:2px 10px;font:800 .82rem monospace}
+    .pay{display:grid;gap:7px;border-top:1px solid #dcd7cc;padding-top:7px} .pay[hidden]{display:none}
+    button{font:800 .8rem inherit;cursor:pointer;border:2px solid #141413;border-radius:8px;background:#fff;color:#141413;padding:5px 9px;transition:transform .1s,background .15s}
+    button:active{transform:translateY(2px)} button:hover{background:#f0eee6}
+    .pm{background:#f0eee6;font:800 .76rem monospace} .pm.active,.pm.active:hover{background:#141413;color:#faf9f5}
+    .sums{display:flex;justify-content:space-between;font:800 .78rem monospace}
+    .due{color:#b91c1c} .ok{color:#15803d}
+    .coins{display:flex;justify-content:space-between;gap:4px;margin-top:5px}
+    .coin{width:40px;height:40px;border-radius:50%;background:#f4b942;padding:0;font:800 .74rem monospace}
+    .coin:hover{background:#eab032}
+    .dig-note{font:700 .74rem monospace;background:#fff;border:1px solid #dcd7cc;border-radius:7px;padding:6px 8px;color:#5e5d59}
+    .keys{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+    .qbtn{width:23px;height:23px;padding:0;border-width:1.5px;border-radius:5px}
+    .acts{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+    .go,.go:hover{background:#15803d;color:#fff} .go:hover{background:#166534}
+    .can{background:#f0eee6}
+    /* bottom pickup tray, change box, stock cards, and popup modal */
+    .tray{min-height:76px;position:relative;overflow:hidden;background:#2a313b;color:#faf9f5;border:3px solid #141413;border-radius:14px;display:flex;justify-content:center;align-items:center;gap:8px;padding:8px}
+    .tray:hover{background:#343d48}
+    .drop-anim{display:flex;align-items:center;gap:8px;animation:drop .3s ease}
+    #fl{position:absolute;inset:0;background:repeating-linear-gradient(180deg,#fde047 0 6px,#eab308 6px 10px);color:#141413;font:800 .78rem monospace;letter-spacing:4px;display:grid;place-items:center;transition:transform .3s ease}
+    #fl.o{transform:translateY(-100%)}
+    .ret{border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .ret span{display:block;font-size:.66rem;text-transform:uppercase;color:#9ca3af}
+    .chg-btn{background:#f4b942;border-color:#8be9a8;font:800 .72rem monospace;padding:5px 9px} .chg-btn[hidden]{display:none}
+    details{background:#f0eee6;border:2px solid #141413;border-radius:14px;padding:10px 14px}
+    summary{cursor:pointer;font-weight:800;font-size:.92rem}
+    .mgr-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:10px}
+    .mcard{border:2px solid #141413;border-radius:12px;padding:10px;display:grid;gap:7px;align-content:start}
+    .mcard h3{margin:0;font-size:.82rem;text-transform:uppercase}
+    .m-cash{background:#dcfce7;border-color:#16a34a} .m-edit{background:#fef3c7;border-color:#d97706} .m-add{background:#ffedd5;border-color:#d97757}
+    .chips,.mgr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    .cchip{background:#fff;border:1.5px solid #16a34a;border-radius:7px;padding:2px 7px;color:#14532d;font:800 .75rem monospace}
+    input,select{min-height:32px;border:1.5px solid #141413;border-radius:7px;padding:3px 7px;font:600 .78rem monospace;background:#fff}
+    dialog{width:92%;max-width:400px;background:#faf9f5;border:3px solid #141413;border-radius:16px;padding:16px;box-shadow:6px 6px 0 #141413;animation:pop .2s ease}
+    dialog::backdrop{background:rgba(20,20,19,.55)}
+    .dlg-a{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px}
+    @keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+    @keyframes drop{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:translateY(0)}}
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <!-- title header -->
+  <header class="hdr">
+    <h1>SNACK BOX</h1>
+    <p>Full Stack Internship Mini Project</p>
+  </header>
+
+  <!-- main vending machine -->
+  <section class="vm">
+    <div class="mid">
+      <!-- 4x5 snack display grid -->
+      <div class="glass" id="grid"></div>
+      <!-- right control & payment panel -->
+      <aside class="panel">
+        <div class="steps"><span id="s1" class="act">1.PICK</span><span id="s2">2.PAY</span><span id="s3">3.COLLECT</span></div>
+        <div id="lcd" role="status" aria-live="polite">Click snacks to add to order</div>
+        <div id="card" class="card"></div>
+        <div id="pay" class="pay" hidden>
+          <div class="pmodes">
+            <button type="button" class="pm active" onclick="setPay('CASH',this)">Cash</button>
+            <button type="button" class="pm" onclick="setPay('UPI',this)">UPI</button>
+            <button type="button" class="pm" onclick="setPay('CARD',this)">Card</button>
+          </div>
+          <div id="cash-ui">
+            <div class="sums"><span>PAID <b id="paid">₹0</b></span><span id="rem" class="due">DUE ₹0</span></div>
+            <div class="coins" id="coins"></div>
+          </div>
+          <div id="dig-ui" class="dig-note" hidden></div>
+          <div class="acts">
+            <button type="button" id="pbtn" class="go" onclick="openPayModal()">PAY</button>
+            <button type="button" class="can" onclick="cancel()">CANCEL</button>
+          </div>
+        </div>
+        <div class="keys" id="keys"></div>
+      </aside>
+    </div>
+
+    <!-- bottom collection tray and change receipt -->
+    <div class="bot">
+      <button type="button" id="tray" class="tray" onclick="grab()">
+        <span id="item"></span><span id="fl">PUSH TO COLLECT</span>
+      </button>
+      <div class="ret">
+        <div><span>Change &amp; Receipt</span><b id="ret">Ready</b></div>
+        <button type="button" id="chg-btn" class="chg-btn" onclick="collectChg()" hidden>Collect Change</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- admin stock management cards -->
+  <details>
+    <summary>Manage Stock, Edit Slots &amp; Cashbox</summary>
+    <div class="mgr-cards">
+      <section class="mcard m-cash">
+        <h3>Sales &amp; Cashbox</h3>
+        <div id="sales-txt" style="font:800 .8rem monospace;color:#14532d">Sold: 0 · Sales: ₹0</div>
+        <div id="cash" class="chips"></div>
+      </section>
+      <section class="mcard m-edit">
+        <h3>Edit, Restock &amp; Reorder</h3>
+        <form class="mgr" onsubmit="saveEdit(event)">
+          <select id="rk" aria-label="Slot" onchange="fillEdit()"></select>
+          <input id="enm" placeholder="Name" maxlength="16" style="width:118px" required>
+          <input id="epr" type="number" min="1" placeholder="₹" style="width:62px" required>
+          <input id="eqt" type="number" min="0" placeholder="Qty" style="width:56px" required>
+          <select id="eic" aria-label="Edit Emoji"></select>
+          <button type="submit" class="go">Save</button>
+          <button type="button" onclick="restock()">+3</button>
+          <button type="button" onclick="moveSlot(-1)">◀</button>
+          <button type="button" onclick="moveSlot(1)">▶</button>
+          <button type="button" onclick="post('/api/sort')">Sort A–Z</button>
+        </form>
+      </section>
+      <section class="mcard m-add">
+        <h3>Add New Slot</h3>
+        <form class="mgr" onsubmit="addNew(event)">
+          <input id="nid" placeholder="Code" maxlength="4" style="width:68px" required>
+          <input id="nnm" placeholder="Name" maxlength="16" style="width:118px" required>
+          <input id="npr" type="number" min="1" placeholder="₹" style="width:62px" required>
+          <input id="nqt" type="number" min="1" value="5" style="width:56px" required>
+          <select id="nic" aria-label="New Emoji"></select>
+          <button type="submit">Add Slot</button>
+        </form>
+      </section>
+    </div>
+  </details>
+</main>
+
+<!-- confirmation / low-cash popup modal -->
+<dialog id="dlg">
+  <h2 id="dlg-h" style="margin:0 0 8px;font-size:1.1rem">Confirm Order</h2>
+  <div id="dlg-b" style="font-size:.88rem;color:#5e5d59;display:grid;gap:6px"></div>
+  <div id="dlg-a" class="dlg-a"></div>
+</dialog>
+
+<script>
+// emojis, payment labels, and current UI state
+var EMO = ['🥤','🧃','🧋','🥔','🧀','🥜','🍩','🧁','🍫','☕','🍋','💧','🧊','🍔','🍟','🍬','🍪','🍿','🥨','🥪','🍨'];
+var PAY = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card' };
+var S = { items: [], bal: 0, sold: 0, sales: 0, cash: {} };
+var cart = {}, rowKey = '', inTray = false, payMode = 'CASH';
+
+function el(id) { return document.getElementById(id); }
+function msg(t, err) { el('lcd').textContent = t; el('lcd').className = err ? 'err' : ''; }
+function findItem(id) { for (var i = 0; i < S.items.length; i++) if (S.items[i].id === id) return S.items[i]; return null; }
+
+function getCart() {
+  var list = [];
+  for (var id in cart) if (cart[id] > 0) { var it = findItem(id); if (it) list.push({ it: it, q: cart[id] }); }
+  return list;
+}
+function getCartTotal(list) {
+  var tot = 0;
+  for (var i = 0; i < list.length; i++) tot += list[i].it.price * list[i].q;
+  return tot;
+}
+function setStep(n) { for (var i = 1; i <= 3; i++) el('s' + i).className = (i === n) ? 'act' : ''; }
+
+function fillEdit() {
+  var it = findItem(el('rk').value);
+  if (!it) return;
+  el('enm').value = it.name; el('epr').value = it.price; el('eqt').value = it.qty; el('eic').value = it.icon;
+}
+
+// render cashbox, product grid, cart, and payment controls from Java JSON
+function draw(d) {
+  S = d;
+  el('paid').textContent = '₹' + d.bal;
+  el('sales-txt').textContent = 'Items: ' + d.itemCount + ' (Stock: ' + d.totalStock + ') · Sold: ' + d.sold + ' · Sales: ₹' + d.sales;
+
+  var ch = '';
+  for (var c in d.cash) ch += '<span class="cchip">' + c + ': <b>' + d.cash[c] + '</b></span>';
+  el('cash').innerHTML = ch;
+
+  var prev = el('rk').value, rk = '';
+  for (var i = 0; i < d.items.length; i++) {
+    var s = d.items[i];
+    rk += '<option value="' + s.id + '">' + s.icon + ' ' + s.id + ' ' + s.name + ' (x' + s.qty + ')</option>';
+  }
+  el('rk').innerHTML = rk;
+  if (prev && findItem(prev)) el('rk').value = prev;
+  fillEdit();
+
+  var g = '';
+  for (var r = 0; r < d.items.length; r += 5) {
+    g += '<div class="row">';
+    for (var j = r; j < r + 5 && j < d.items.length; j++) {
+      var s = d.items[j], n = cart[s.id] || 0;
+      g += '<button type="button" class="slot' + (s.qty ? '' : ' out') + (n ? ' on' : '') + '" onclick="add(\'' + s.id + '\',1)">'
+        + (n ? '<span class="bag">×' + n + '</span>' : '')
+        + '<span class="emo">' + s.icon + '</span><span class="nm">' + s.name + '</span>'
+        + '<span class="meta">' + s.id + ' ₹' + s.price + ' · ' + (s.qty ? 'x' + s.qty : 'OUT') + '</span></button>';
+    }
+    g += '</div>';
+  }
+  el('grid').innerHTML = g;
+
+  var list = getCart();
+  if (!list.length) {
+    setStep(inTray ? 3 : 1);
+    el('card').innerHTML = '<div style="text-align:center"><b>Pick snacks</b><br><small style="color:#5e5d59">Click again for 2×, 3× or add more</small></div>';
+    el('pay').hidden = true;
+    return;
+  }
+  setStep(2);
+  var tot = 0, cnt = 0, rows = '<div class="clist">';
+  for (var i = 0; i < list.length; i++) {
+    var x = list[i], lp = x.it.price * x.q;
+    tot += lp; cnt += x.q;
+    rows += '<div class="crow"><span>' + x.it.icon + '</span><span class="cnm">' + x.it.name + ' ₹' + lp + '</span>'
+      + '<span class="qctl"><button type="button" class="qbtn" onclick="add(\'' + x.it.id + '\',-1)">-</button><b>' + x.q + '</b>'
+      + '<button type="button" class="qbtn" onclick="add(\'' + x.it.id + '\',1)">+</button></span></div>';
+  }
+  el('card').innerHTML = rows + '</div><span class="tot">TOTAL ₹' + tot + '</span>';
+  el('pay').hidden = false;
+
+  var isCash = (payMode === 'CASH');
+  el('cash-ui').hidden = !isCash;
+  el('dig-ui').hidden = isCash;
+  if (isCash) {
+    var diff = tot - d.bal;
+    el('rem').className = (diff <= 0) ? 'ok' : 'due';
+    el('rem').textContent = (diff <= 0) ? ('CHG ₹' + (-diff)) : ('DUE ₹' + diff);
+  } else {
+    el('dig-ui').textContent = 'Pay ₹' + tot + ' via ' + PAY[payMode] + ' — tap PAY to confirm';
+  }
+  el('pbtn').textContent = 'PAY ₹' + tot + ' (' + cnt + ')';
+}
+
+// send POST request to Java backend and refresh UI
+function post(url) {
+  return fetch(url, { method: 'POST' }).then(function (r) { return r.json(); }).then(function (res) {
+    draw(res); msg((res.ok ? '✓ ' : '! ') + res.msg, !res.ok); return res;
+  });
+}
+
+// add or remove snack quantity in cart
+function add(id, delta) {
+  var it = findItem(id);
+  if (!it) return msg('! Unknown code ' + id, true);
+  var next = (cart[id] || 0) + delta;
+  if (next <= 0) delete cart[id];
+  else if (next > it.qty) return msg('! Only ' + it.qty + ' ' + it.name + ' left', true);
+  else cart[id] = next;
+  draw(S);
+  var list = getCart();
+  msg(list.length ? ('Total ₹' + getCartTotal(list) + ' — choose Cash, UPI, or Card') : 'Click snacks to add to order');
+}
+
+// switch between Cash, UPI, and Card
+function setPay(m, btn) {
+  payMode = m;
+  var bs = document.querySelectorAll('.pm');
+  for (var i = 0; i < bs.length; i++) bs[i].classList.remove('active');
+  if (btn) btn.classList.add('active');
+  draw(S);
+}
+
+function key(k) {
+  if (k === 'CLR') return cancel();
+  if (/^[A-Z]$/.test(k)) { rowKey = k; msg('Row ' + k + ' — pick 1–5'); }
+  else { add((rowKey || 'A') + k, 1); rowKey = ''; }
+}
+
+// show confirmation or low-cash popup before paying
+function openPayModal() {
+  var list = getCart();
+  if (!list.length) return msg('! Pick an item', true);
+  var tot = getCartTotal(list), txt = '';
+  for (var i = 0; i < list.length; i++) txt += list[i].q + '× ' + list[i].it.icon + ' ' + list[i].it.name + ' (₹' + (list[i].it.price * list[i].q) + ')<br>';
+  if (payMode === 'CASH' && S.bal < tot) {
+    el('dlg-h').textContent = 'Low on Cash';
+    el('dlg-b').innerHTML = txt + '<b>Total: ₹' + tot + ' · Cash: ₹' + S.bal + '</b><div style="color:#b91c1c;font-weight:800">Short by ₹' + (tot - S.bal) + '. Add coins or switch:</div>';
+    el('dlg-a').innerHTML = '<button type="button" class="can" onclick="el(\'dlg\').close()">Add Cash</button><button type="button" class="go" onclick="switchPay(\'UPI\')">Use UPI</button><button type="button" class="go" onclick="switchPay(\'CARD\')">Use Card</button>';
+  } else {
+    var note = (payMode === 'CASH') ? ('Change returned: <b>₹' + (S.bal - tot) + '</b>') : ('Exact charge via <b>' + PAY[payMode] + '</b>');
+    el('dlg-h').textContent = 'Confirm Purchase';
+    el('dlg-b').innerHTML = txt + '<b>Total: ₹' + tot + ' · Method: ' + PAY[payMode] + '</b><div>' + note + '</div>';
+    el('dlg-a').innerHTML = '<button type="button" class="can" onclick="el(\'dlg\').close()">Back</button><button type="button" class="go" onclick="confirmBuy()">Confirm &amp; Pay</button>';
+  }
+  el('dlg').showModal();
+}
+
+function switchPay(m) {
+  payMode = m;
+  var bs = document.querySelectorAll('.pm');
+  for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('active', bs[i].textContent.toUpperCase() === PAY[m].toUpperCase());
+  el('dlg').close(); draw(S); openPayModal();
+}
+
+function formatChange(chg) {
+  var t = '';
+  for (var k in chg) t += (t ? ' ' : '') + chg[k] + '×' + k;
+  return t;
+}
+
+// send cart to Java /api/buy and drop items into tray
+function confirmBuy() {
+  el('dlg').close();
+  var list = getCart(), spec = '', names = '', icons = '';
+  for (var i = 0; i < list.length; i++) {
+    var x = list[i];
+    if (i > 0) { spec += ','; names += ' '; }
+    spec += x.it.id + ':' + x.q;
+    names += x.q + x.it.icon;
+    if (i < 5) icons += '<span style="font-size:1.9rem">' + x.it.icon + (x.q > 1 ? '×' + x.q : '') + '</span>';
+  }
+  post('/api/buy?cart=' + encodeURIComponent(spec) + '&pay=' + payMode).then(function (r) {
+    if (!r.ok) return;
+    var ch = formatChange(r.chg);
+    el('ret').textContent = names + ' · ' + PAY[payMode] + ' | ' + (ch || 'Exact');
+    el('chg-btn').hidden = !ch;
+    el('item').innerHTML = '<span class="drop-anim">' + icons + '<small style="font:700 .7rem monospace;color:#8be9a8">TAP TO COLLECT</small></span>';
+    el('fl').classList.add('o');
+    cart = {}; inTray = true; draw(S);
+    msg('✓ ' + r.msg + ' — Tap tray to collect');
+  });
+}
+
+// clear cart and refund any inserted coins
+function cancel() {
+  cart = {}; rowKey = '';
+  if (S.bal > 0) {
+    post('/api/refund').then(function (r) {
+      var ch = formatChange(r.chg);
+      el('ret').textContent = 'Refunded: ' + (ch || '—');
+      el('chg-btn').hidden = !ch;
+    });
+  } else { draw(S); msg('Order cleared'); }
+}
+
+function collectChg() { el('ret').textContent = 'Change collected'; el('chg-btn').hidden = true; msg('✓ Change collected'); }
+function grab() { el('item').innerHTML = ''; el('fl').classList.remove('o'); inTray = false; draw(S); msg('Collected! Pick next snack'); }
+// stock management actions (restock, move, edit, add)
+function restock() { post('/api/restock?code=' + el('rk').value + '&qty=3'); }
+function moveSlot(d) { post('/api/move?code=' + el('rk').value + '&dir=' + d); }
+function saveEdit(e) { e.preventDefault(); post('/api/edit?code=' + encodeURIComponent(el('rk').value) + '&name=' + encodeURIComponent(el('enm').value) + '&price=' + el('epr').value + '&qty=' + el('eqt').value + '&icon=' + encodeURIComponent(el('eic').value)); }
+function addNew(e) {
+  e.preventDefault();
+  post('/api/add?code=' + encodeURIComponent(el('nid').value) + '&name=' + encodeURIComponent(el('nnm').value) + '&price=' + el('npr').value + '&qty=' + el('nqt').value + '&icon=' + encodeURIComponent(el('nic').value)).then(function (r) {
+    if (r.ok) { e.target.reset(); el('nqt').value = 5; }
+  });
+}
+
+// build emoji dropdowns, coins, keypad, and load initial state
+function initControls() {
+  var opts = '';
+  for (var i = 0; i < EMO.length; i++) opts += '<option value="' + EMO[i] + '">' + EMO[i] + '</option>';
+  el('eic').innerHTML = opts; el('nic').innerHTML = opts;
+  var coins = [1, 2, 5, 10, 20], ch = '';
+  for (var j = 0; j < coins.length; j++) ch += '<button type="button" class="coin" onclick="post(\'/api/coin?no=' + coins[j] + '\')">₹' + coins[j] + '</button>';
+  el('coins').innerHTML = ch;
+  var keys = ['A', 'B', 'C', 'D', '1', '2', '3', '4', '5', 'CLR'], kh = '';
+  for (var k = 0; k < keys.length; k++) kh += '<button type="button" onclick="key(\'' + keys[k] + '\')">' + keys[k] + '</button>';
+  el('keys').innerHTML = kh;
+  fetch('/api/state').then(function (r) { return r.json(); }).then(draw);
+}
+initControls();
+</script>
+</body>
+</html>
