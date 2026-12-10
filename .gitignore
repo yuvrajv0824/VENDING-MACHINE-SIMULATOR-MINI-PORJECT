@@ -2,4 +2,8 @@ exp/
 out/
 *.class
 *.log
+*.zip
+temp_summary.md
 .DS_Store
+.idea/
+*.iml

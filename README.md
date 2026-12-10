@@ -31,3 +31,21 @@ Run Web UI:
 
 Run Console CLI:
   java -cp exp/out vm.Main
+
+4. Run in IntelliJ IDEA
+-----------------------
+1. Open File -> Project Structure (Ctrl + Alt + Shift + S) and select your JDK (e.g. JDK 24).
+2. Right-click ORG/src/backend/src (or backend/src) -> Mark Directory as -> Sources Root.
+3. Go to Run -> Edit Configurations... -> + -> Application:
+   - Name: Main
+   - Main class: vm.Main
+   - Program arguments: --web   (leave blank for Console CLI)
+   - Working directory: <project-root>\ORG\src
+   - Leave "Store as project file" unchecked.
+4. Click Apply -> OK, then click the green Run button.
+
+Note on *.iml / .idea/:
+  IntelliJ creates a local *.iml module file (and .idea/ folder) to store your
+  Sources Root and JDK settings. Both are ignored by .gitignore so they stay
+  out of GitHub; you can safely delete them anytime, though IntelliJ will need
+  Sources Root re-marked if you reopen the project.

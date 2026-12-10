@@ -183,10 +183,12 @@ var PAY = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card' };
 var S = { items: [], bal: 0, sold: 0, sales: 0, cash: {} };
 var cart = {}, rowKey = '', inTray = false, payMode = 'CASH';
 
+// DOM helper, LCD message banner, and item lookup
 function el(id) { return document.getElementById(id); }
 function msg(t, err) { el('lcd').textContent = t; el('lcd').className = err ? 'err' : ''; }
 function findItem(id) { for (var i = 0; i < S.items.length; i++) if (S.items[i].id === id) return S.items[i]; return null; }
 
+// build active cart list [{it, q}] and compute total price
 function getCart() {
   var list = [];
   for (var id in cart) if (cart[id] > 0) { var it = findItem(id); if (it) list.push({ it: it, q: cart[id] }); }
@@ -197,8 +199,10 @@ function getCartTotal(list) {
   for (var i = 0; i < list.length; i++) tot += list[i].it.price * list[i].q;
   return tot;
 }
+// highlight active step pill (1.PICK, 2.PAY, 3.COLLECT)
 function setStep(n) { for (var i = 1; i <= 3; i++) el('s' + i).className = (i === n) ? 'act' : ''; }
 
+// populate edit form inputs when selected slot changes
 function fillEdit() {
   var it = findItem(el('rk').value);
   if (!it) return;
@@ -299,6 +303,7 @@ function setPay(m, btn) {
   draw(S);
 }
 
+// handle keypad row (A-D) and slot number (1-5) presses
 function key(k) {
   if (k === 'CLR') return cancel();
   if (/^[A-Z]$/.test(k)) { rowKey = k; msg('Row ' + k + ' — pick 1–5'); }
@@ -324,6 +329,7 @@ function openPayModal() {
   el('dlg').showModal();
 }
 
+// switch payment mode from inside the low-cash modal and reopen it
 function switchPay(m) {
   payMode = m;
   var bs = document.querySelectorAll('.pm');
@@ -331,6 +337,7 @@ function switchPay(m) {
   el('dlg').close(); draw(S); openPayModal();
 }
 
+// format change object { "Rs.10": 1 } as "1×Rs.10"
 function formatChange(chg) {
   var t = '';
   for (var k in chg) t += (t ? ' ' : '') + chg[k] + '×' + k;
@@ -372,6 +379,7 @@ function cancel() {
   } else { draw(S); msg('Order cleared'); }
 }
 
+// collect returned coins and collect dispensed snacks from bottom tray
 function collectChg() { el('ret').textContent = 'Change collected'; el('chg-btn').hidden = true; msg('✓ Change collected'); }
 function grab() { el('item').innerHTML = ''; el('fl').classList.remove('o'); inTray = false; draw(S); msg('Collected! Pick next snack'); }
 // stock management actions (restock, move, edit, add)
