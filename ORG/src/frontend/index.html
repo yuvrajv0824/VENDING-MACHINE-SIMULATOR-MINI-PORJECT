@@ -43,6 +43,7 @@
     .pay{display:grid;gap:7px;border-top:1px solid #dcd7cc;padding-top:7px} .pay[hidden]{display:none}
     button{font:800 .8rem inherit;cursor:pointer;border:2px solid #141413;border-radius:8px;background:#fff;color:#141413;padding:5px 9px;transition:transform .1s,background .15s}
     button:active{transform:translateY(2px)} button:hover{background:#f0eee6}
+    button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #d97757;outline-offset:2px} /* clear focus ring */
     .pm{background:#f0eee6;font:800 .76rem monospace} .pm.active,.pm.active:hover{background:#141413;color:#faf9f5}
     .sums{display:flex;justify-content:space-between;font:800 .78rem monospace}
     .due{color:#b91c1c} .ok{color:#15803d}
@@ -64,10 +65,11 @@
     .ret{border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
     .ret span{display:block;font-size:.66rem;text-transform:uppercase;color:#9ca3af}
     .chg-btn{background:#f4b942;border-color:#8be9a8;font:800 .72rem monospace;padding:5px 9px} .chg-btn[hidden]{display:none}
-    details{background:#f0eee6;border:2px solid #141413;border-radius:14px;padding:10px 14px}
-    summary{cursor:pointer;font-weight:800;font-size:.92rem}
+    details{background:#f0eee6;border:2px solid #141413;border-radius:14px;padding:10px 14px;box-shadow:4px 4px 0 #141413}
+    summary{cursor:pointer;font-weight:800;font-size:.92rem;padding:2px 4px;border-radius:6px}
+    summary:hover{background:#e5e2d7}
     .mgr-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:10px}
-    .mcard{border:2px solid #141413;border-radius:12px;padding:10px;display:grid;gap:7px;align-content:start}
+    .mcard{border:2px solid #141413;border-radius:12px;padding:10px;display:grid;gap:7px;align-content:start;box-shadow:3px 3px 0 #141413}
     .mcard h3{margin:0;font-size:.82rem;text-transform:uppercase}
     .m-cash{background:#dcfce7;border-color:#16a34a} .m-edit{background:#fef3c7;border-color:#d97706} .m-add{background:#ffedd5;border-color:#d97757}
     .chips,.mgr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -147,11 +149,11 @@
           <input id="epr" type="number" min="1" placeholder="₹" style="width:62px" required>
           <input id="eqt" type="number" min="0" placeholder="Qty" style="width:56px" required>
           <select id="eic" aria-label="Edit Emoji"></select>
-          <button type="submit" class="go">Save</button>
-          <button type="button" onclick="restock()">+3</button>
-          <button type="button" onclick="moveSlot(-1)">◀</button>
-          <button type="button" onclick="moveSlot(1)">▶</button>
-          <button type="button" onclick="post('/api/sort')">Sort A–Z</button>
+          <button type="submit" class="go" title="Save slot edits">Save</button>
+          <button type="button" onclick="restock()" title="Add 3 units to selected slot">+3 Stock</button>
+          <button type="button" onclick="moveSlot(-1)" title="Move slot left" aria-label="Move slot left">◀</button>
+          <button type="button" onclick="moveSlot(1)" title="Move slot right" aria-label="Move slot right">▶</button>
+          <button type="button" onclick="post('/api/sort')" title="Sort all items A to Z">Sort A–Z</button>
         </form>
       </section>
       <section class="mcard m-add">
