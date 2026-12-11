@@ -178,235 +178,235 @@
 
 <script>
 // emojis, payment labels, and current UI state
-var EMO = ['🥤','🧃','🧋','🥔','🧀','🥜','🍩','🧁','🍫','☕','🍋','💧','🧊','🍔','🍟','🍬','🍪','🍿','🥨','🥪','🍨'];
-var PAY = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card' };
-var S = { items: [], bal: 0, sold: 0, sales: 0, cash: {} };
-var cart = {}, rowKey = '', inTray = false, payMode = 'CASH';
+var EMO = ['🥤','🧃','🧋','🥔','🧀','🥜','🍩','🧁','🍫','☕','🍋','💧','🧊','🍔','🍟','🍬','🍪','🍿','🥨','🥪','🍨']; // emoji choices for admin dropdowns
+var PAY = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card' }; // map payment code to display name
+var S = { items: [], bal: 0, sold: 0, sales: 0, cash: {} }; // latest machine state from Java backend
+var cart = {}, rowKey = '', inTray = false, payMode = 'CASH'; // active cart map, keypad row letter, tray flag, payment mode
 
 // DOM helper, LCD message banner, and item lookup
-function el(id) { return document.getElementById(id); }
-function msg(t, err) { el('lcd').textContent = t; el('lcd').className = err ? 'err' : ''; }
-function findItem(id) { for (var i = 0; i < S.items.length; i++) if (S.items[i].id === id) return S.items[i]; return null; }
+function el(id) { return document.getElementById(id); } // shortcut for document.getElementById
+function msg(t, err) { el('lcd').textContent = t; el('lcd').className = err ? 'err' : ''; } // update LCD text and red error style
+function findItem(id) { for (var i = 0; i < S.items.length; i++) if (S.items[i].id === id) return S.items[i]; return null; } // find snack by slot ID
 
 // build active cart list [{it, q}] and compute total price
 function getCart() {
-  var list = [];
-  for (var id in cart) if (cart[id] > 0) { var it = findItem(id); if (it) list.push({ it: it, q: cart[id] }); }
+  var list = []; // array of selected items with quantities
+  for (var id in cart) if (cart[id] > 0) { var it = findItem(id); if (it) list.push({ it: it, q: cart[id] }); } // keep only positive quantities
   return list;
 }
 function getCartTotal(list) {
-  var tot = 0;
-  for (var i = 0; i < list.length; i++) tot += list[i].it.price * list[i].q;
+  var tot = 0; // total price in rupees
+  for (var i = 0; i < list.length; i++) tot += list[i].it.price * list[i].q; // sum price * qty
   return tot;
 }
 // highlight active step pill (1.PICK, 2.PAY, 3.COLLECT)
-function setStep(n) { for (var i = 1; i <= 3; i++) el('s' + i).className = (i === n) ? 'act' : ''; }
+function setStep(n) { for (var i = 1; i <= 3; i++) el('s' + i).className = (i === n) ? 'act' : ''; } // mark step n active
 
 // populate edit form inputs when selected slot changes
 function fillEdit() {
-  var it = findItem(el('rk').value);
-  if (!it) return;
-  el('enm').value = it.name; el('epr').value = it.price; el('eqt').value = it.qty; el('eic').value = it.icon;
+  var it = findItem(el('rk').value); // look up selected slot
+  if (!it) return; // exit if slot not found
+  el('enm').value = it.name; el('epr').value = it.price; el('eqt').value = it.qty; el('eic').value = it.icon; // fill name, price, qty, emoji
 }
 
 // render cashbox, product grid, cart, and payment controls from Java JSON
 function draw(d) {
-  S = d;
-  el('paid').textContent = '₹' + d.bal;
-  el('sales-txt').textContent = 'Items: ' + d.itemCount + ' (Stock: ' + d.totalStock + ') · Sold: ' + d.sold + ' · Sales: ₹' + d.sales;
+  S = d; // save latest backend state
+  el('paid').textContent = '₹' + d.bal; // show inserted coin balance
+  el('sales-txt').textContent = 'Items: ' + d.itemCount + ' (Stock: ' + d.totalStock + ') · Sold: ' + d.sold + ' · Sales: ₹' + d.sales; // update admin stats
 
-  var ch = '';
-  for (var c in d.cash) ch += '<span class="cchip">' + c + ': <b>' + d.cash[c] + '</b></span>';
-  el('cash').innerHTML = ch;
+  var ch = ''; // HTML for cashbox coin chips
+  for (var c in d.cash) ch += '<span class="cchip">' + c + ': <b>' + d.cash[c] + '</b></span>'; // build one chip per coin
+  el('cash').innerHTML = ch; // render cashbox chips
 
-  var prev = el('rk').value, rk = '';
+  var prev = el('rk').value, rk = ''; // remember current dropdown selection
   for (var i = 0; i < d.items.length; i++) {
-    var s = d.items[i];
-    rk += '<option value="' + s.id + '">' + s.icon + ' ' + s.id + ' ' + s.name + ' (x' + s.qty + ')</option>';
+    var s = d.items[i]; // current snack item
+    rk += '<option value="' + s.id + '">' + s.icon + ' ' + s.id + ' ' + s.name + ' (x' + s.qty + ')</option>'; // build dropdown option
   }
-  el('rk').innerHTML = rk;
-  if (prev && findItem(prev)) el('rk').value = prev;
-  fillEdit();
+  el('rk').innerHTML = rk; // populate slot selector
+  if (prev && findItem(prev)) el('rk').value = prev; // restore previous selection if still valid
+  fillEdit(); // sync edit inputs with selected slot
 
-  var g = '';
-  for (var r = 0; r < d.items.length; r += 5) {
+  var g = ''; // HTML for 4x5 snack grid
+  for (var r = 0; r < d.items.length; r += 5) { // group snacks into rows of 5
     g += '<div class="row">';
     for (var j = r; j < r + 5 && j < d.items.length; j++) {
-      var s = d.items[j], n = cart[s.id] || 0;
-      g += '<button type="button" class="slot' + (s.qty ? '' : ' out') + (n ? ' on' : '') + '" onclick="add(\'' + s.id + '\',1)">'
-        + (n ? '<span class="bag">×' + n + '</span>' : '')
-        + '<span class="emo">' + s.icon + '</span><span class="nm">' + s.name + '</span>'
-        + '<span class="meta">' + s.id + ' ₹' + s.price + ' · ' + (s.qty ? 'x' + s.qty : 'OUT') + '</span></button>';
+      var s = d.items[j], n = cart[s.id] || 0; // item data and count in cart
+      g += '<button type="button" class="slot' + (s.qty ? '' : ' out') + (n ? ' on' : '') + '" onclick="add(\'' + s.id + '\',1)">' // slot button
+        + (n ? '<span class="bag">×' + n + '</span>' : '') // cart quantity badge
+        + '<span class="emo">' + s.icon + '</span><span class="nm">' + s.name + '</span>' // emoji and snack name
+        + '<span class="meta">' + s.id + ' ₹' + s.price + ' · ' + (s.qty ? 'x' + s.qty : 'OUT') + '</span></button>'; // slot ID, price, stock
     }
     g += '</div>';
   }
-  el('grid').innerHTML = g;
+  el('grid').innerHTML = g; // render snack grid
 
-  var list = getCart();
+  var list = getCart(); // current items in cart
   if (!list.length) {
-    setStep(inTray ? 3 : 1);
-    el('card').innerHTML = '<div style="text-align:center"><b>Pick snacks</b><br><small style="color:#5e5d59">Click again for 2×, 3× or add more</small></div>';
-    el('pay').hidden = true;
+    setStep(inTray ? 3 : 1); // show step 3 if waiting for tray pickup, else step 1
+    el('card').innerHTML = '<div style="text-align:center"><b>Pick snacks</b><br><small style="color:#5e5d59">Click again for 2×, 3× or add more</small></div>'; // empty cart prompt
+    el('pay').hidden = true; // hide payment panel when cart is empty
     return;
   }
-  setStep(2);
-  var tot = 0, cnt = 0, rows = '<div class="clist">';
+  setStep(2); // highlight step 2 (PAY)
+  var tot = 0, cnt = 0, rows = '<div class="clist">'; // running total, item count, and cart rows HTML
   for (var i = 0; i < list.length; i++) {
-    var x = list[i], lp = x.it.price * x.q;
-    tot += lp; cnt += x.q;
-    rows += '<div class="crow"><span>' + x.it.icon + '</span><span class="cnm">' + x.it.name + ' ₹' + lp + '</span>'
-      + '<span class="qctl"><button type="button" class="qbtn" onclick="add(\'' + x.it.id + '\',-1)">-</button><b>' + x.q + '</b>'
-      + '<button type="button" class="qbtn" onclick="add(\'' + x.it.id + '\',1)">+</button></span></div>';
+    var x = list[i], lp = x.it.price * x.q; // line item and line price
+    tot += lp; cnt += x.q; // update total cost and unit count
+    rows += '<div class="crow"><span>' + x.it.icon + '</span><span class="cnm">' + x.it.name + ' ₹' + lp + '</span>' // cart row label
+      + '<span class="qctl"><button type="button" class="qbtn" onclick="add(\'' + x.it.id + '\',-1)">-</button><b>' + x.q + '</b>' // minus button and qty
+      + '<button type="button" class="qbtn" onclick="add(\'' + x.it.id + '\',1)">+</button></span></div>'; // plus button
   }
-  el('card').innerHTML = rows + '</div><span class="tot">TOTAL ₹' + tot + '</span>';
-  el('pay').hidden = false;
+  el('card').innerHTML = rows + '</div><span class="tot">TOTAL ₹' + tot + '</span>'; // render cart list and total badge
+  el('pay').hidden = false; // show payment panel
 
-  var isCash = (payMode === 'CASH');
-  el('cash-ui').hidden = !isCash;
-  el('dig-ui').hidden = isCash;
+  var isCash = (payMode === 'CASH'); // check if Cash mode is selected
+  el('cash-ui').hidden = !isCash; // show coin buttons only for Cash
+  el('dig-ui').hidden = isCash;   // show digital note only for UPI/Card
   if (isCash) {
-    var diff = tot - d.bal;
-    el('rem').className = (diff <= 0) ? 'ok' : 'due';
-    el('rem').textContent = (diff <= 0) ? ('CHG ₹' + (-diff)) : ('DUE ₹' + diff);
+    var diff = tot - d.bal; // positive = due, zero/negative = change
+    el('rem').className = (diff <= 0) ? 'ok' : 'due'; // green if covered, red if short
+    el('rem').textContent = (diff <= 0) ? ('CHG ₹' + (-diff)) : ('DUE ₹' + diff); // show change or due amount
   } else {
-    el('dig-ui').textContent = 'Pay ₹' + tot + ' via ' + PAY[payMode] + ' — tap PAY to confirm';
+    el('dig-ui').textContent = 'Pay ₹' + tot + ' via ' + PAY[payMode] + ' — tap PAY to confirm'; // digital payment prompt
   }
-  el('pbtn').textContent = 'PAY ₹' + tot + ' (' + cnt + ')';
+  el('pbtn').textContent = 'PAY ₹' + tot + ' (' + cnt + ')'; // update PAY button label
 }
 
 // send POST request to Java backend and refresh UI
 function post(url) {
-  return fetch(url, { method: 'POST' }).then(function (r) { return r.json(); }).then(function (res) {
-    draw(res); msg((res.ok ? '✓ ' : '! ') + res.msg, !res.ok); return res;
+  return fetch(url, { method: 'POST' }).then(function (r) { return r.json(); }).then(function (res) { // call backend API and parse JSON
+    draw(res); msg((res.ok ? '✓ ' : '! ') + res.msg, !res.ok); return res; // redraw UI and show status on LCD
   });
 }
 
 // add or remove snack quantity in cart
 function add(id, delta) {
-  var it = findItem(id);
-  if (!it) return msg('! Unknown code ' + id, true);
-  var next = (cart[id] || 0) + delta;
-  if (next <= 0) delete cart[id];
-  else if (next > it.qty) return msg('! Only ' + it.qty + ' ' + it.name + ' left', true);
-  else cart[id] = next;
-  draw(S);
-  var list = getCart();
-  msg(list.length ? ('Total ₹' + getCartTotal(list) + ' — choose Cash, UPI, or Card') : 'Click snacks to add to order');
+  var it = findItem(id); // look up snack in state
+  if (!it) return msg('! Unknown code ' + id, true); // show error if invalid slot
+  var next = (cart[id] || 0) + delta; // compute new cart quantity
+  if (next <= 0) delete cart[id]; // remove item from cart if 0
+  else if (next > it.qty) return msg('! Only ' + it.qty + ' ' + it.name + ' left', true); // cap by available stock
+  else cart[id] = next; // save updated quantity
+  draw(S); // re-render UI
+  var list = getCart(); // recompute cart summary
+  msg(list.length ? ('Total ₹' + getCartTotal(list) + ' — choose Cash, UPI, or Card') : 'Click snacks to add to order'); // update LCD prompt
 }
 
 // switch between Cash, UPI, and Card
 function setPay(m, btn) {
-  payMode = m;
-  var bs = document.querySelectorAll('.pm');
-  for (var i = 0; i < bs.length; i++) bs[i].classList.remove('active');
-  if (btn) btn.classList.add('active');
-  draw(S);
+  payMode = m; // store selected mode
+  var bs = document.querySelectorAll('.pm'); // all payment mode buttons
+  for (var i = 0; i < bs.length; i++) bs[i].classList.remove('active'); // clear active class
+  if (btn) btn.classList.add('active'); // highlight clicked button
+  draw(S); // refresh payment section
 }
 
 // handle keypad row (A-D) and slot number (1-5) presses
 function key(k) {
-  if (k === 'CLR') return cancel();
-  if (/^[A-Z]$/.test(k)) { rowKey = k; msg('Row ' + k + ' — pick 1–5'); }
-  else { add((rowKey || 'A') + k, 1); rowKey = ''; }
+  if (k === 'CLR') return cancel(); // CLR resets order and refunds coins
+  if (/^[A-Z]$/.test(k)) { rowKey = k; msg('Row ' + k + ' — pick 1–5'); } // store row letter A-D
+  else { add((rowKey || 'A') + k, 1); rowKey = ''; } // combine row + number and add 1 to cart
 }
 
 // show confirmation or low-cash popup before paying
 function openPayModal() {
-  var list = getCart();
-  if (!list.length) return msg('! Pick an item', true);
-  var tot = getCartTotal(list), txt = '';
-  for (var i = 0; i < list.length; i++) txt += list[i].q + '× ' + list[i].it.icon + ' ' + list[i].it.name + ' (₹' + (list[i].it.price * list[i].q) + ')<br>';
+  var list = getCart(); // current cart items
+  if (!list.length) return msg('! Pick an item', true); // guard against empty cart
+  var tot = getCartTotal(list), txt = ''; // total cost and summary HTML
+  for (var i = 0; i < list.length; i++) txt += list[i].q + '× ' + list[i].it.icon + ' ' + list[i].it.name + ' (₹' + (list[i].it.price * list[i].q) + ')<br>'; // format line item
   if (payMode === 'CASH' && S.bal < tot) {
-    el('dlg-h').textContent = 'Low on Cash';
-    el('dlg-b').innerHTML = txt + '<b>Total: ₹' + tot + ' · Cash: ₹' + S.bal + '</b><div style="color:#b91c1c;font-weight:800">Short by ₹' + (tot - S.bal) + '. Add coins or switch:</div>';
-    el('dlg-a').innerHTML = '<button type="button" class="can" onclick="el(\'dlg\').close()">Add Cash</button><button type="button" class="go" onclick="switchPay(\'UPI\')">Use UPI</button><button type="button" class="go" onclick="switchPay(\'CARD\')">Use Card</button>';
+    el('dlg-h').textContent = 'Low on Cash'; // modal title when cash is short
+    el('dlg-b').innerHTML = txt + '<b>Total: ₹' + tot + ' · Cash: ₹' + S.bal + '</b><div style="color:#b91c1c;font-weight:800">Short by ₹' + (tot - S.bal) + '. Add coins or switch:</div>'; // shortfall details
+    el('dlg-a').innerHTML = '<button type="button" class="can" onclick="el(\'dlg\').close()">Add Cash</button><button type="button" class="go" onclick="switchPay(\'UPI\')">Use UPI</button><button type="button" class="go" onclick="switchPay(\'CARD\')">Use Card</button>'; // switch options
   } else {
-    var note = (payMode === 'CASH') ? ('Change returned: <b>₹' + (S.bal - tot) + '</b>') : ('Exact charge via <b>' + PAY[payMode] + '</b>');
-    el('dlg-h').textContent = 'Confirm Purchase';
-    el('dlg-b').innerHTML = txt + '<b>Total: ₹' + tot + ' · Method: ' + PAY[payMode] + '</b><div>' + note + '</div>';
-    el('dlg-a').innerHTML = '<button type="button" class="can" onclick="el(\'dlg\').close()">Back</button><button type="button" class="go" onclick="confirmBuy()">Confirm &amp; Pay</button>';
+    var note = (payMode === 'CASH') ? ('Change returned: <b>₹' + (S.bal - tot) + '</b>') : ('Exact charge via <b>' + PAY[payMode] + '</b>'); // change or digital note
+    el('dlg-h').textContent = 'Confirm Purchase'; // modal title when ready to pay
+    el('dlg-b').innerHTML = txt + '<b>Total: ₹' + tot + ' · Method: ' + PAY[payMode] + '</b><div>' + note + '</div>'; // order summary
+    el('dlg-a').innerHTML = '<button type="button" class="can" onclick="el(\'dlg\').close()">Back</button><button type="button" class="go" onclick="confirmBuy()">Confirm &amp; Pay</button>'; // confirm button
   }
-  el('dlg').showModal();
+  el('dlg').showModal(); // open native <dialog> modal
 }
 
 // switch payment mode from inside the low-cash modal and reopen it
 function switchPay(m) {
-  payMode = m;
-  var bs = document.querySelectorAll('.pm');
-  for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('active', bs[i].textContent.toUpperCase() === PAY[m].toUpperCase());
-  el('dlg').close(); draw(S); openPayModal();
+  payMode = m; // set new payment mode
+  var bs = document.querySelectorAll('.pm'); // payment mode buttons
+  for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('active', bs[i].textContent.toUpperCase() === PAY[m].toUpperCase()); // sync active button
+  el('dlg').close(); draw(S); openPayModal(); // close, redraw, and reopen confirm modal
 }
 
 // format change object { "Rs.10": 1 } as "1×Rs.10"
 function formatChange(chg) {
-  var t = '';
-  for (var k in chg) t += (t ? ' ' : '') + chg[k] + '×' + k;
+  var t = ''; // formatted string
+  for (var k in chg) t += (t ? ' ' : '') + chg[k] + '×' + k; // join coin counts
   return t;
 }
 
 // send cart to Java /api/buy and drop items into tray
 function confirmBuy() {
-  el('dlg').close();
-  var list = getCart(), spec = '', names = '', icons = '';
+  el('dlg').close(); // close confirmation modal
+  var list = getCart(), spec = '', names = '', icons = ''; // cart spec string, receipt text, tray icons
   for (var i = 0; i < list.length; i++) {
-    var x = list[i];
-    if (i > 0) { spec += ','; names += ' '; }
-    spec += x.it.id + ':' + x.q;
-    names += x.q + x.it.icon;
-    if (i < 5) icons += '<span style="font-size:1.9rem">' + x.it.icon + (x.q > 1 ? '×' + x.q : '') + '</span>';
+    var x = list[i]; // current cart entry
+    if (i > 0) { spec += ','; names += ' '; } // separate entries
+    spec += x.it.id + ':' + x.q; // build "A1:2" API format
+    names += x.q + x.it.icon; // build receipt emoji summary
+    if (i < 5) icons += '<span style="font-size:1.9rem">' + x.it.icon + (x.q > 1 ? '×' + x.q : '') + '</span>'; // show up to 5 icons in tray
   }
-  post('/api/buy?cart=' + encodeURIComponent(spec) + '&pay=' + payMode).then(function (r) {
-    if (!r.ok) return;
-    var ch = formatChange(r.chg);
-    el('ret').textContent = names + ' · ' + PAY[payMode] + ' | ' + (ch || 'Exact');
-    el('chg-btn').hidden = !ch;
-    el('item').innerHTML = '<span class="drop-anim">' + icons + '<small style="font:700 .7rem monospace;color:#8be9a8">TAP TO COLLECT</small></span>';
-    el('fl').classList.add('o');
-    cart = {}; inTray = true; draw(S);
-    msg('✓ ' + r.msg + ' — Tap tray to collect');
+  post('/api/buy?cart=' + encodeURIComponent(spec) + '&pay=' + payMode).then(function (r) { // call backend checkout
+    if (!r.ok) return; // stop if checkout failed
+    var ch = formatChange(r.chg); // format returned coins
+    el('ret').textContent = names + ' · ' + PAY[payMode] + ' | ' + (ch || 'Exact'); // update receipt box
+    el('chg-btn').hidden = !ch; // show Collect Change button if change > 0
+    el('item').innerHTML = '<span class="drop-anim">' + icons + '<small style="font:700 .7rem monospace;color:#8be9a8">TAP TO COLLECT</small></span>'; // drop snacks in tray
+    el('fl').classList.add('o'); // slide open tray flap
+    cart = {}; inTray = true; draw(S); // clear cart, mark tray full, redraw
+    msg('✓ ' + r.msg + ' — Tap tray to collect'); // prompt user to collect snacks
   });
 }
 
 // clear cart and refund any inserted coins
 function cancel() {
-  cart = {}; rowKey = '';
-  if (S.bal > 0) {
+  cart = {}; rowKey = ''; // clear cart and keypad row
+  if (S.bal > 0) { // refund coins if balance > 0
     post('/api/refund').then(function (r) {
-      var ch = formatChange(r.chg);
-      el('ret').textContent = 'Refunded: ' + (ch || '—');
-      el('chg-btn').hidden = !ch;
+      var ch = formatChange(r.chg); // format refunded coins
+      el('ret').textContent = 'Refunded: ' + (ch || '—'); // show refunded coins in receipt box
+      el('chg-btn').hidden = !ch; // show Collect Change button if coins returned
     });
-  } else { draw(S); msg('Order cleared'); }
+  } else { draw(S); msg('Order cleared'); } // otherwise just redraw empty cart
 }
 
 // collect returned coins and collect dispensed snacks from bottom tray
-function collectChg() { el('ret').textContent = 'Change collected'; el('chg-btn').hidden = true; msg('✓ Change collected'); }
-function grab() { el('item').innerHTML = ''; el('fl').classList.remove('o'); inTray = false; draw(S); msg('Collected! Pick next snack'); }
+function collectChg() { el('ret').textContent = 'Change collected'; el('chg-btn').hidden = true; msg('✓ Change collected'); } // clear change button
+function grab() { el('item').innerHTML = ''; el('fl').classList.remove('o'); inTray = false; draw(S); msg('Collected! Pick next snack'); } // empty tray and close flap
 // stock management actions (restock, move, edit, add)
-function restock() { post('/api/restock?code=' + el('rk').value + '&qty=3'); }
-function moveSlot(d) { post('/api/move?code=' + el('rk').value + '&dir=' + d); }
-function saveEdit(e) { e.preventDefault(); post('/api/edit?code=' + encodeURIComponent(el('rk').value) + '&name=' + encodeURIComponent(el('enm').value) + '&price=' + el('epr').value + '&qty=' + el('eqt').value + '&icon=' + encodeURIComponent(el('eic').value)); }
+function restock() { post('/api/restock?code=' + el('rk').value + '&qty=3'); } // add +3 units to selected slot
+function moveSlot(d) { post('/api/move?code=' + el('rk').value + '&dir=' + d); } // swap selected slot left (-1) or right (+1)
+function saveEdit(e) { e.preventDefault(); post('/api/edit?code=' + encodeURIComponent(el('rk').value) + '&name=' + encodeURIComponent(el('enm').value) + '&price=' + el('epr').value + '&qty=' + el('eqt').value + '&icon=' + encodeURIComponent(el('eic').value)); } // save edited slot fields
 function addNew(e) {
-  e.preventDefault();
-  post('/api/add?code=' + encodeURIComponent(el('nid').value) + '&name=' + encodeURIComponent(el('nnm').value) + '&price=' + el('npr').value + '&qty=' + el('nqt').value + '&icon=' + encodeURIComponent(el('nic').value)).then(function (r) {
-    if (r.ok) { e.target.reset(); el('nqt').value = 5; }
+  e.preventDefault(); // prevent form page reload
+  post('/api/add?code=' + encodeURIComponent(el('nid').value) + '&name=' + encodeURIComponent(el('nnm').value) + '&price=' + el('npr').value + '&qty=' + el('nqt').value + '&icon=' + encodeURIComponent(el('nic').value)).then(function (r) { // send new slot to backend
+    if (r.ok) { e.target.reset(); el('nqt').value = 5; } // clear form on success
   });
 }
 
 // build emoji dropdowns, coins, keypad, and load initial state
 function initControls() {
-  var opts = '';
-  for (var i = 0; i < EMO.length; i++) opts += '<option value="' + EMO[i] + '">' + EMO[i] + '</option>';
-  el('eic').innerHTML = opts; el('nic').innerHTML = opts;
-  var coins = [1, 2, 5, 10, 20], ch = '';
-  for (var j = 0; j < coins.length; j++) ch += '<button type="button" class="coin" onclick="post(\'/api/coin?no=' + coins[j] + '\')">₹' + coins[j] + '</button>';
-  el('coins').innerHTML = ch;
-  var keys = ['A', 'B', 'C', 'D', '1', '2', '3', '4', '5', 'CLR'], kh = '';
-  for (var k = 0; k < keys.length; k++) kh += '<button type="button" onclick="key(\'' + keys[k] + '\')">' + keys[k] + '</button>';
-  el('keys').innerHTML = kh;
-  fetch('/api/state').then(function (r) { return r.json(); }).then(draw);
+  var opts = ''; // HTML for emoji <option> list
+  for (var i = 0; i < EMO.length; i++) opts += '<option value="' + EMO[i] + '">' + EMO[i] + '</option>'; // build emoji options
+  el('eic').innerHTML = opts; el('nic').innerHTML = opts; // fill edit and add emoji dropdowns
+  var coins = [1, 2, 5, 10, 20], ch = ''; // supported coin buttons
+  for (var j = 0; j < coins.length; j++) ch += '<button type="button" class="coin" onclick="post(\'/api/coin?no=' + coins[j] + '\')">₹' + coins[j] + '</button>'; // build coin button HTML
+  el('coins').innerHTML = ch; // render coin buttons
+  var keys = ['A', 'B', 'C', 'D', '1', '2', '3', '4', '5', 'CLR'], kh = ''; // keypad buttons
+  for (var k = 0; k < keys.length; k++) kh += '<button type="button" onclick="key(\'' + keys[k] + '\')">' + keys[k] + '</button>'; // build keypad button HTML
+  el('keys').innerHTML = kh; // render keypad
+  fetch('/api/state').then(function (r) { return r.json(); }).then(draw); // fetch initial state from Java backend
 }
-initControls();
+initControls(); // initialize UI on page load
 </script>
 </body>
 </html>
